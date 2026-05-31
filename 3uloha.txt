@@ -1,0 +1,48 @@
+def zpracuj_data(file):
+    # 1. Načtení řádků (vždy stejné)
+    with open(file, 'r', encoding='utf-8') as f:
+        lines = f.read().splitlines()
+    if not lines: return ((), ()) [cite: 61]
+
+    # 2. Sběr dat do vnořeného slovníku (vždy stejné)
+    # Struktura: data[hlavni_klic][vedlejsi_klic] = max_hodnota
+    data = {}
+    vsechny_kategorie = set()
+
+    for line in lines:
+        if not line.strip(): continue
+        Klic1, Klic2, Hodnota_str = line.split(';') [cite: 50]
+        hodnota = int(Hodnota_str)
+        vsechny_kategorie.add(Klic2)
+
+        if Klic1 not in data: data[Klic1] = {}
+        
+        # Trik na udržení MAXIMA (nejlepšího pokusu)
+        if Klic2 not in data[Klic1] or hodnota > data[Klic1][Klic2]: [cite: 46]
+            data[Klic1][Klic2] = hodnota
+
+    # 3. První řazení (Sestupně podle bodů, vzestupně podle jména)
+    vysledek1 = []
+    for klic1, podkategorie in data.items():
+        celkem = sum(podkategorie.values()) [cite: 55]
+        vysledek1.append((klic1, celkem))
+    # Mínus před x[1] zajistí SESTUPNÉ řazení čísel, x[0] zajistí VZESTUPNÉ řazení textu 
+    vysledek1.sort(key=lambda x: (-x[1], x[0])) [cite: 56, 57]
+
+    # 4. Druhé řazení (Vítězové kategorií)
+    vysledek2 = []
+    for kat in vsechny_kategorie:
+        nej_klic = None
+        max_val = -1
+        for klic1, podkategorie in data.items():
+            if kat in podkategorie:
+                val = podkategorie[kat]
+                # Hledání maxima + abecední shoda [cite: 59]
+                if val > max_val or (val == max_val and klic1 < nej_klic): [cite: 59]
+                    max_val = val
+                    nej_klic = klic1
+        vysledek2.append((kat, nej_klic, max_val)) [cite: 58]
+    vysledek2.sort(key=lambda x: x[0]) [cite: 60]
+
+    # Vždy vrátit jako n-tice (tuple)
+    return (tuple(vysledek1), tuple(vysledek2)) [cite: 54]

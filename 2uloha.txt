@@ -1,0 +1,39 @@
+from collections import deque
+
+def najdi_cestu_v_mape(file, target):
+    # 1. Čtení souboru (vždy stejné)
+    with open(file, 'r', encoding='utf-8') as f:
+        lines = f.read().splitlines()
+    if not lines: return -1
+    
+    # Rozměry a samotná mapa
+    height, width = map(int, lines[0].split()) [cite: 6]
+    grid = lines[1:] [cite: 7]
+    
+    # 2. Najdi START 'S' (vždy stejné)
+    start_r, start_c = -1, -1
+    for r in range(height):
+        for c in range(width):
+            if grid[r][c] == 'S': [cite: 9]
+                start_r, start_c = r, c
+                
+    # 3. BFS Vlna (vždy stejné)
+    queue = deque([(start_r, start_c, 0)])
+    navstiveno = {(start_r, start_c)}
+    
+    while queue:
+        r, c, kroky = queue.popleft()
+        
+        # CO SE MĚNÍ: Kontrola cíle podle zadání
+        if grid[r][c] == target: [cite: 16]
+            return kroky
+            
+        # 4 sousedi: nahoru, dolů, doleva, doprava (vždy stejné)
+        for dr, dc in [(-1, 0), (1, 0), (0, -1), (0, 1)]: [cite: 15]
+            nr, nc = r + dr, c + dc
+            if 0 <= nr < height and 0 <= nc < width: [cite: 15]
+                # CO SE MĚNÍ: Znak stěny (většinou '#')
+                if grid[nr][nc] != '#' and (nr, nc) not in navstiveno: [cite: 11]
+                    navstiveno.add((nr, nc))
+                    queue.append((nr, nc, kroky + 1))
+    return -1

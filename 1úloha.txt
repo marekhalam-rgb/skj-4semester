@@ -1,0 +1,93 @@
+# 1. Vlastní výjimka (vždy dědí z Exception)
+class MojeException(Exception):
+    pass
+
+
+class SpravceSystemu:
+    def __init__(self, vstupni_seznam):
+        # Vždy si připravíš dva prázdné slovníky
+        self.kapacity = {}
+        self.kalendare = {}
+        
+        # Vždy stejný cyklus na rozbalení dat
+        for polozka in vstupni_seznam:
+            klic = polozka[0]        # Jméno (místnosti, serveru, ...)
+            hodnota = polozka[1]     # Kapacita (míst, slotů, ...)
+            
+            self.kapacity[klic] = hodnota
+            self.kalendare[klic] = {}  # Každý klíč dostane svůj prázdný kalendář
+
+    def rezervuj(self, den, start, end, pozadovana_kapacita):
+        # Pravidlo A: Kontrola nesmyslného času (VŽDY V ZADÁNÍ)
+        if start >= end:
+            raise MojeException("Chybný čas.")
+            
+        vhodni_kandidati = []
+        
+        # Procházíme naši kartotéku (všechny místnosti/servery)
+        for klic, kapacita in self.kapacity.items():
+            
+            # Pravidlo B: Kontrola kapacity
+            if kapacita >= pozadovana_kapacita:
+                
+                # Pokud v kalendáři pro tento den ještě nic není, připravíme prázdný seznam
+                if den not in self.kalendare[klic]:
+                    self.kalendare[klic][den] = []
+                    
+                # Pravidlo C: Kontrola časového překryvu (VŽDY STEJNÝ CYKLUS)
+                kolize = False
+                for existujici_start, existujici_end in self.kalendare[klic][den]:
+                    # Matematický trik na překrytí intervalů:
+                    if not (end <= existujici_start or start >= existujici_end):
+                        kolize = True
+                        break
+                
+                # Pokud splňuje kapacitu a nemá kolizi, bereme ho jako kandidáta
+                if not kolize:
+                    vhodni_kandidati.append((klic, kapacita))
+                    
+        # Pokud nikdo nevyhověl, vyhodíme chybu
+        if not vhodni_kandidati:
+            raise MojeException("Nic volného.")
+            
+        # Pravidlo D: Řazení (VŽDY TO CHCE NEJMENŠÍ KAPACITU A PAK ABECEDU)
+        # lambda x: (x[1], x[0]) říká: seřaď podle kapacity (index 1), při rovnosti podle jména (index 0)
+        vhodni_kandidati.sort(key=lambda x: (x[1], x[0]))
+        
+        # Vezmeme toho nejlepšího (prvního po seřazení)
+        vybrany = vhodni_kandidati[0][0]
+        
+        # Zapíšeme mu čas do kalendáře a vrátíme jeho ID
+        self.kalendare[vybrany][den].append((start, end))
+        return vybrany
+    
+    def zrus_rezervaci(self, klic, den, start, end):
+        # Kontrola 1: Existuje vůbec taková místnost/server?
+        if klic not in self.kapacity:
+            raise MojeException("Neznámé ID.")
+            
+        # Kontrola 2: Má vůbec na tento den takovou rezervaci?
+        if den not in self.kalendare[klic] or (start, end) not in self.kalendare[klic][den]:
+            raise MojeException("Rezervace nenalezena.")
+            
+        # Pokud prošlo, smažeme ji
+        self.kalendare[klic][den].remove((start, end))
+
+
+    def vypis_program(self, klic, den):
+        # Kontrola: Existuje vůbec?
+        if klic not in self.kapacity:
+            raise MojeException("Neznámé ID.")
+            
+        # Pokud pro tento den nemá žádné rezervace, vrátíme prázdnou n-tici ()
+        if den not in self.kalendare[klic]:
+            return ()
+            
+        # Seřadíme rezervace od nejranější (podle času startu = index 0)
+        serazeny_program = sorted(self.kalendare[klic][den], key=lambda x: x[0])
+        
+        # Převod na n-tici (tuple), protože to zadání striktně vyžaduje
+        return tuple(serazeny_program)
+    
+
+    
